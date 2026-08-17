@@ -1,0 +1,1003 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Portfolio Codebase — Explained</title>
+<style>
+  :root {
+    --bg: #f8f9fa;
+    --ink: #1a1a1a;
+    --ink-2: #404040;
+    --ink-3: #737373;
+    --line: #e5e5e5;
+    --line-2: #d4d4d4;
+    --em-500: #10b981;
+    --em-600: #059669;
+    --em-700: #047857;
+    --em-soft: rgba(5, 150, 105, 0.1);
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+    --sans: "Arial Narrow", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --maxw: 1060px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* ---------- progress bar ---------- */
+  #bar { position: fixed; top: 0; left: 0; height: 2px; background: var(--em-600); width: 0; z-index: 60; }
+  /* ---------- header ---------- */
+  header.site {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(248, 249, 250, 0.85);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  header.site > div {
+    max-width: var(--maxw); margin: 0 auto; padding: 14px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .brand { font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
+  .brand em { font-style: normal; color: var(--em-600); }
+  nav.toc { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+  nav.toc a {
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--ink-3); text-decoration: none; padding: 2px 0; position: relative;
+  }
+  nav.toc a::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -2px; height: 1px;
+    background: currentColor; transform: scaleX(0); transform-origin: left;
+    transition: transform .25s var(--ease);
+  }
+  nav.toc a:hover::after, nav.toc a.on::after { transform: scaleX(1); }
+  nav.toc a.on { color: var(--ink); }
+  /* ---------- layout ---------- */
+  main { max-width: var(--maxw); margin: 0 auto; padding: 0 24px; }
+  section { padding: 84px 0 8px; border-top: 1px solid var(--line); margin-top: 72px; }
+  section:first-of-type { border-top: none; margin-top: 0; }
+  .sec-label {
+    display: flex; align-items: baseline; gap: 10px; margin-bottom: 34px;
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase;
+  }
+  .sec-label .n { color: var(--em-700); }
+  .sec-label .t { color: var(--ink-3); }
+  h1.hero {
+    font-size: clamp(44px, 8.5vw, 96px); font-weight: 700; letter-spacing: -0.03em;
+    line-height: 0.95; font-stretch: expanded; text-transform: uppercase;
+  }
+  h1.hero em { font-style: normal; color: var(--em-600); }
+  h2 { font-size: clamp(24px, 3.4vw, 38px); font-weight: 700; letter-spacing: -0.025em; line-height: 1.05; font-stretch: expanded; margin-bottom: 22px; }
+  h3 { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 8px; }
+  p.lead { font-size: 18px; color: var(--ink-2); max-width: 620px; }
+  p.small { color: var(--ink-3); font-size: 14px; }
+  .mono { font-family: var(--mono); }
+  .micro {
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.2em;
+    text-transform: uppercase; color: var(--ink-3);
+  }
+  .grid { display: grid; gap: 18px; }
+  .g2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .g3 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .g2 > *, .g3 > * { min-width: 0; }
+  .card {
+    border: 1px solid var(--line); background: #fff; padding: 22px; min-width: 0;
+  }
+  .card h3 { display: flex; align-items: center; gap: 8px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--line-2); flex: none; }
+  .dot.em { background: var(--em-500); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 0; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+  th {
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.18em;
+    text-transform: uppercase; color: var(--ink-3); font-weight: 500;
+  }
+  td code { font-family: var(--mono); font-size: 12px; background: #fff; border: 1px solid var(--line); padding: 1px 6px; border-radius: 2px; }
+  .tag {
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;
+    padding: 3px 9px; border: 1px solid var(--line-2); color: var(--ink-2); background: #fff;
+  }
+  .tag.em { border-color: var(--em-600); color: var(--em-700); background: var(--em-soft); }
+  .tag.fill { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .tagrow { display: flex; flex-wrap: wrap; gap: 8px; }
+  /* ---------- file tree ---------- */
+  .tree { font-family: var(--mono); font-size: 13px; line-height: 1.9; }
+  .tree .d { color: var(--ink); font-weight: 500; }
+  .tree .c { color: var(--ink-3); }
+  .tree .x { color: var(--em-600); }
+  .tree .row { padding-left: 0; }
+  .tree .ind1 { padding-left: 22px; }
+  .tree .ind2 { padding-left: 44px; }
+  .tree .ind3 { padding-left: 66px; }
+  /* ---------- architecture diagram ---------- */
+  .arch { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+  .arch .node {
+    border: 1px solid var(--line-2); background: #fff; padding: 12px 16px; position: relative;
+  }
+  .arch .node .t { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+  .arch .node .d { font-size: 12.5px; color: var(--ink-3); margin-top: 2px; font-family: var(--mono); }
+  .arch .node.server { border-left: 3px solid var(--ink); }
+  .arch .node.client { border-left: 3px solid var(--em-600); }
+  .arch .vline { width: 1px; background: var(--line-2); margin: 0 auto; height: 22px; }
+  .arch .group { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+  .arch .note { font-size: 12px; color: var(--ink-3); margin-top: 4px; }
+  .badge { font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; padding: 2px 7px; border-radius: 2px; }
+  .badge.srv { background: var(--ink); color: #fff; }
+  .badge.cli { background: var(--em-soft); color: var(--em-700); border: 1px solid var(--em-600); }
+  /* ---------- swatches ---------- */
+  .swatches { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+  .sw { border: 1px solid var(--line); background: #fff; }
+  .sw .chip { height: 64px; display: flex; align-items: flex-end; padding: 8px; font-family: var(--mono); font-size: 10px; }
+  .sw .info { padding: 10px 12px; }
+  .sw .info .nm { font-size: 13px; font-weight: 700; }
+  .sw .info .v { font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
+  /* type samples */
+  .type-row { display: grid; grid-template-columns: 130px 1fr; gap: 18px; align-items: baseline; border-bottom: 1px solid var(--line); padding: 14px 0; }
+  .type-row .spec { font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; color: var(--ink-3); text-transform: uppercase; line-height: 1.7; }
+  .sample-display { font-weight: 700; font-stretch: expanded; letter-spacing: -0.03em; line-height: 0.95; }
+  .sample-body { font-size: 16px; }
+  .sample-mono { font-family: var(--mono); font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-3); }
+  /* easing canvas */
+  .canvas-wrap { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+  .canvas-wrap canvas { border: 1px solid var(--line); background: #fff; max-width: 100%; height: auto; }
+  .ease-note { flex: 1; min-width: 240px; }
+  /* motion demos */
+  .demo {
+    border: 1px solid var(--line); background: #fff; padding: 22px; position: relative; overflow: hidden;
+  }
+  .demo .hd { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 14px; }
+  .demo .hd .micro b { color: var(--ink); font-weight: 500; }
+  .btn {
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase;
+    border: 1px solid var(--line-2); background: #fff; color: var(--ink); padding: 9px 16px; cursor: pointer;
+    transition: transform .2s var(--ease), background-color .2s var(--ease), color .2s var(--ease);
+    position: relative;
+  }
+  .btn:hover { transform: translateY(-1px); background: var(--ink); color: #fff; border-color: var(--ink); }
+  .btn:active { transform: translateY(0) scale(0.98); }
+  .btn.em { background: var(--ink); color: #fff; border-color: var(--ink); }
+  /* mini hero demo */
+  .mini-hero { font-weight: 700; font-stretch: expanded; letter-spacing: -0.03em; line-height: 0.98; font-size: clamp(26px, 5vw, 44px); text-transform: uppercase; }
+  .mini-hero .lm { display: block; overflow: hidden; padding-top: 0.12em; padding-bottom: 0.12em; margin: -0.12em 0; }
+  .mini-hero .lr { display: block; transform: translateY(110%); animation: rise .6s var(--ease) both; }
+  .mini-hero .lr em { font-style: normal; color: var(--em-600); }
+  @keyframes rise { from { transform: translateY(110%); } to { transform: translateY(0); } }
+  /* reveal demo */
+  .reveal-demo { opacity: 0; transform: translateY(15px); transition: opacity .5s var(--ease), transform .5s var(--ease); }
+  .reveal-demo.show { opacity: 1; transform: none; }
+  .reveal-demo p { color: var(--ink-2); max-width: 480px; }
+  /* parallax demo */
+  .px-demo { position: relative; height: 240px; border: 1px solid var(--line); overflow: hidden; background: #fff; }
+  .px-demo .plx {
+    position: absolute; inset: -8% -12%; display: flex; align-items: center; justify-content: center;
+    will-change: transform;
+  }
+  .px-demo .plx .frame { width: 58%; max-width: 260px; border: 1px solid var(--line-2); background: #fff; padding: 18px; text-align: center; }
+  .px-demo .plx .frame .t { font-weight: 700; font-size: 17px; letter-spacing: -0.02em; }
+  .px-demo .plx .frame .m { font-family: var(--mono); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-3); margin-top: 4px; }
+  .px-demo .hint { position: absolute; bottom: 10px; left: 0; right: 0; text-align: center; font-family: var(--mono); font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-3); }
+  /* cursor demo */
+  .cursor-zone { position: relative; height: 150px; border: 1px solid var(--line); background: #fff; overflow: hidden; }
+  .cursor-zone .cd, .cursor-zone .cr { position: absolute; top: 0; left: 0; pointer-events: none; }
+  .cursor-zone .cd { width: 6px; height: 6px; border-radius: 50%; background: var(--ink); transform: translate(-50%, -50%); }
+  .cursor-zone .cr { width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(26,26,26,.35); transform: translate(-50%, -50%); }
+  .cursor-zone .targets { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 14px; }
+  .cursor-zone .tt { border: 1px solid var(--line-2); background: var(--bg); padding: 12px 20px; font-size: 13px; font-weight: 700; }
+  /* timeline spine demo */
+  .spine { position: relative; padding-left: 34px; }
+  .spine::before {
+    content: ""; position: absolute; left: 3px; top: 6px; bottom: 6px; width: 1px; background: var(--line-2);
+  }
+  .spine .fill {
+    position: absolute; left: 3px; top: 6px; bottom: 6px; width: 1px; background: var(--em-600);
+    transform: scaleY(0); transform-origin: top; transition: transform .7s var(--ease);
+  }
+  .spine.show .fill { transform: scaleY(1); }
+  .spine .it { position: relative; padding: 0 0 18px; }
+  .spine .it::before {
+    content: ""; position: absolute; left: -31px; top: 6px; width: 9px; height: 9px; border-radius: 50%;
+    border: 2px solid var(--line-2); background: var(--bg);
+  }
+  .spine .it .y { font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
+  .spine .it .r { font-weight: 700; font-size: 14px; }
+  /* state machine */
+  .sm { display: flex; flex-direction: column; align-items: center; gap: 0; }
+  .sm .st { border: 1px solid var(--line-2); background: #fff; padding: 12px 20px; font-weight: 700; font-size: 14px; min-width: 220px; text-align: center; }
+  .sm .st .sub { display: block; font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); font-weight: 400; margin-top: 3px; }
+  .sm .st.cur { border-color: var(--em-600); box-shadow: 0 0 0 3px var(--em-soft); }
+  .sm .arrow { font-family: var(--mono); font-size: 11px; color: var(--ink-3); padding: 5px 0; text-align: center; }
+  .sm .arrow .lbl { display: block; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; margin-top: 2px; }
+  /* mini field demo */
+  .field-demo { border: 1px solid var(--line); background: #fff; padding: 22px; }
+  .frow { display: grid; grid-template-columns: 140px 1fr; gap: 14px; align-items: baseline; }
+  .frow .lbl { font-family: var(--mono); font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-3); transition: color .25s var(--ease); }
+  .frow .lbl b { color: var(--ink); }
+  .frow input {
+    width: 100%; border: none; background: transparent; outline: none; font-family: var(--sans);
+    font-size: 18px; color: var(--ink); padding: 4px 0 10px;
+  }
+  .frow input::placeholder { color: var(--line-2); }
+  .frule { height: 1px; background: var(--line); transition: background-color .3s var(--ease); grid-column: 1 / -1; }
+  .field-demo.focus .frow .lbl { color: var(--ink); }
+  .field-demo.focus .frule { background: var(--ink); }
+  .field-demo .ctrls { margin-top: 16px; display: flex; gap: 10px; }
+  /* notes / callouts */
+  .callout {
+    border: 1px solid var(--line-2); border-left: 3px solid var(--em-600); background: #fff;
+    padding: 16px 20px; margin: 14px 0; font-size: 14.5px;
+  }
+  .callout.warn { border-left-color: #b45309; }
+  .callout .t { font-family: var(--mono); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--em-700); margin-bottom: 4px; }
+  .callout.warn .t { color: #b45309; }
+  .callout code { font-family: var(--mono); font-size: 12px; background: var(--bg); border: 1px solid var(--line); padding: 1px 6px; }
+  .kv { display: flex; gap: 12px; border-bottom: 1px solid var(--line); padding: 9px 0; font-size: 14px; }
+  .kv .k { font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); min-width: 130px; }
+  /* stats */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin-top: 40px; }
+  .stat { border: 1px solid var(--line); background: #fff; padding: 18px; }
+  .stat .v { font-size: 38px; font-weight: 700; letter-spacing: -0.03em; font-stretch: expanded; line-height: 1; }
+  .stat .v em { font-style: normal; color: var(--em-600); }
+  .stat .l { font-family: var(--mono); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-3); margin-top: 6px; }
+  /* footer */
+  footer { max-width: var(--maxw); margin: 90px auto 0; padding: 0 24px 60px; }
+  footer .end { border-top: 1px solid var(--line); padding-top: 26px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .reveal-on { opacity: 0; transform: translateY(15px); transition: opacity .5s var(--ease), transform .5s var(--ease); }
+  .reveal-on.show { opacity: 1; transform: none; }
+  /* reduced motion simulation */
+  html.nomotion *, html.nomotion *::before, html.nomotion *::after {
+    animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important; scroll-behavior: auto !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+    html { scroll-behavior: auto; }
+  }
+  @media (max-width: 720px) {
+    nav.toc { display: none; }
+    .frow { grid-template-columns: 1fr; gap: 4px; }
+  }
+</style>
+</head>
+<body>
+<div id="bar"></div>
+
+<header class="site">
+  <div>
+    <span class="brand">Codebase<span style="color:var(--em-600)">.</span> Explained</span>
+    <nav class="toc" id="toc">
+      <a href="#s1">01 Map</a>
+      <a href="#s2">02 Arch</a>
+      <a href="#s3">03 Routes</a>
+      <a href="#s4">04 Design</a>
+      <a href="#s5">05 Motion</a>
+      <a href="#s6">06 Components</a>
+      <a href="#s7">07 Pages</a>
+      <a href="#s8">08 Data</a>
+      <a href="#s9">09 Notes</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- ================= 00 HERO ================= -->
+  <section style="border-top:none; margin-top:0; padding-top:96px;">
+    <p class="micro" style="color:var(--em-700); margin-bottom:18px;">Portfolio · Next.js 16 · React 19 · Tailwind v4 · Lenis</p>
+    <h1 class="hero">A Minimal<br/>Editorial<br/>Portfolio<em>.</em></h1>
+    <p class="lead" style="margin-top:34px;">
+      One-page personal site for <strong>Subash Chaudhary</strong> — IT Support Specialist &amp; Web Developer —
+      built on a calm, monochrome Swiss design system with a single easing curve, restrained motion,
+      and a dedicated Swiss-style inquiry page. This document maps every file, token, and interaction.
+    </p>
+    <div class="tagrow" style="margin-top:26px;">
+      <span class="tag em">2 routes</span>
+      <span class="tag em">5 shared components</span>
+      <span class="tag em">1 easing curve</span>
+      <span class="tag">prefers-reduced-motion</span>
+      <span class="tag">Lenis smooth scroll</span>
+      <span class="tag">CSS container queries</span>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="v">2</div><div class="l">Pages (/ and /contact)</div></div>
+      <div class="stat"><div class="v">5<em>+</em></div><div class="l">Homepage sections</div></div>
+      <div class="stat"><div class="v">7</div><div class="l">Source files in src/</div></div>
+      <div class="stat"><div class="v">1</div><div class="l">Shared easing curve</div></div>
+      <div class="stat"><div class="v">3</div><div class="l">Unsplash data sources</div></div>
+      <div class="stat"><div class="v">0</div><div class="l">Cards, shadows, gradients</div></div>
+    </div>
+  </section>
+
+  <!-- ================= 01 FILE MAP ================= -->
+  <section id="s1">
+    <div class="sec-label"><span class="n">01</span><span class="t">/ File map</span></div>
+    <h2>Where everything lives</h2>
+    <div class="tree">
+      <div class="row"><span class="d">portfolio/</span></div>
+      <div class="row ind1"><span class="d">src/app/</span> <span class="c">— routes &amp; global styles</span></div>
+      <div class="row ind2"><span class="x">layout.tsx</span> <span class="c">— fonts, metadata, wraps app in Lenis</span></div>
+      <div class="row ind2"><span class="x">page.tsx</span> <span class="c">— homepage: hero, about, work, experience, testimonials, contact teaser</span></div>
+      <div class="row ind2"><span class="x">globals.css</span> <span class="c">— design tokens, all motion, form styles, reduced-motion</span></div>
+      <div class="row ind2"><span class="x">contact/</span></div>
+      <div class="row ind3"><span class="x">page.tsx</span> <span class="c">— Swiss inquiry form (6 fields, validation, success state)</span></div>
+      <div class="row ind3"><span class="x">layout.tsx</span> <span class="c">— route metadata only</span></div>
+      <div class="row ind1"><span class="d">src/components/</span> <span class="c">— shared by both pages</span></div>
+      <div class="row ind2"><span class="x">SmoothScroll.tsx</span> <span class="c">— Lenis wrapper + anchor interception</span></div>
+      <div class="row ind2"><span class="x">Reveal.tsx</span> <span class="c">— scroll-reveal primitive (fade-up / masked line / scale)</span></div>
+      <div class="row ind2"><span class="x">SiteHeader.tsx</span> <span class="c">— sticky nav, scroll-spy, mode prop</span></div>
+      <div class="row ind2"><span class="x">SiteFooter.tsx</span> <span class="c">— socials + back-to-top, mode prop</span></div>
+      <div class="row ind2"><span class="x">CustomCursor.tsx</span> <span class="c">— dot + trailing ring, hover states</span></div>
+      <div class="row ind1"><span class="d">public/</span> <span class="c">— Logo.png (hero portrait, 1024×1024)</span></div>
+      <div class="row ind1"><span class="d">package.json</span> <span class="c">— next 16.3 · react 19.2 · tailwind v4 · lenis 1.3 · lucide-react</span></div>
+    </div>
+    <p class="small" style="margin-top:18px;">
+      Both pages are <span class="mono" style="font-size:12px">&quot;use client&quot;</span> — everything animated runs on the client,
+      driven by Lenis's rAF loop and a scroll listener in the hero hook. Note the homepage is a single
+      route with 6 stacked sections (5 numbered + hero), not 6 routes.
+    </p>
+  </section>
+
+  <!-- ================= 02 ARCHITECTURE ================= -->
+  <section id="s2">
+    <div class="sec-label"><span class="n">02</span><span class="t">/ Architecture</span></div>
+    <h2>How the pieces fit together</h2>
+    <div class="arch">
+      <div class="node server">
+        <div class="t"><span class="badge srv">Server</span> Root layout — layout.tsx</div>
+        <div class="d">Archivo (wdth axis) + IBM Plex Mono via next/font · metadata · &lt;body&gt; = flex-col min-h-full</div>
+        <div class="note">LayoutProps&lt;&quot;/&quot;&gt; is ambient in Next 16 — no explicit import.</div>
+      </div>
+      <div class="vline"></div>
+      <div class="node client">
+        <div class="t"><span class="badge cli">Client</span> SmoothScroll — Lenis wrapper</div>
+        <div class="d">new Lenis({ duration: 1.15, easing: easeOutExpo, autoRaf: true }) · intercepts &lt;a href=&quot;#...&quot;&gt; clicks → lenis.scrollTo(target, 1.2s) · skips entirely under prefers-reduced-motion</div>
+        <div class="note">Exposes window.__lenis; sections offset by CSS scroll-margin-top: 80px for the sticky header.</div>
+      </div>
+      <div class="vline"></div>
+      <div class="group">
+        <div class="node client">
+          <div class="t"><span class="badge cli">Client</span> Home — page.tsx</div>
+          <div class="d">hero → about → work → experience → testimonials → contact teaser</div>
+          <div class="note">Own hook: useScrollEffects (hero drift + parallax rAF loop).</div>
+        </div>
+        <div class="node client">
+          <div class="t"><span class="badge cli">Client</span> Contact — /contact</div>
+          <div class="d">CONTACT heading → 6-field form → meta rail → success state</div>
+          <div class="note">Posts to web3forms.com; access key currently a placeholder.</div>
+        </div>
+      </div>
+      <div class="vline"></div>
+      <div class="node">
+        <div class="t">Shared by both <span class="badge cli">Client</span></div>
+        <div class="d">SiteHeader (mode) · SiteFooter (mode) · Reveal (line|scale|delay) · CustomCursor · globals.css tokens &amp; motion</div>
+      </div>
+    </div>
+    <div class="callout">
+      <div class="t">Pattern worth copying</div>
+      Robustness everywhere: reveals, the scroll-spy, and the header's scroll state all pair a scroll
+      listener with a 600ms <code>setInterval</code> poll fallback and an immediate initial check —
+      so content can never be stuck invisible, even if IntersectionObserver or scroll events misbehave.
+    </div>
+  </section>
+
+  <!-- ================= 03 ROUTING ================= -->
+  <section id="s3">
+    <div class="sec-label"><span class="n">03</span><span class="t">/ Routing &amp; navigation</span></div>
+    <h2>Two routes, one language</h2>
+    <div class="grid g2">
+      <div class="card">
+        <h3><span class="dot"></span> Homepage — /</h3>
+        <table>
+          <tr><th>Anchor</th><th>Section</th></tr>
+          <tr><td><code>#home</code></td><td>Hero — massive display type, portrait, CTAs</td></tr>
+          <tr><td><code>#about</code></td><td>01 / About — editorial statement + toolbox rail</td></tr>
+          <tr><td><code>#work</code></td><td>02 / Selected Work — 3 large project showcases</td></tr>
+          <tr><td><code>#experience</code></td><td>03 / Experience — editorial timeline</td></tr>
+          <tr><td><code>#testimonials</code></td><td>04 / Testimonials — large quotes, carousel dots</td></tr>
+          <tr><td><code>#contact</code></td><td>05 / Contact — teaser → links to /contact</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <h3><span class="dot em"></span> Nav behaviour</h3>
+        <p class="small" style="margin-bottom:14px;">
+          The header tracks <code>#about</code>, <code>#work</code>, <code>#experience</code> with a scroll-spy
+          (last section whose top crosses the ⅓ viewport line). <em>Contact</em> is a page, so it leaves the spy:
+        </p>
+        <table>
+          <tr><th>Page</th><th>About/Work/Experience</th><th>Contact</th></tr>
+          <tr><td><span class="mono">/</span></td><td><code>#hash</code> — Lenis smooth-scroll</td><td><code>/contact</code> — page nav</td></tr>
+          <tr><td><span class="mono">/contact</span></td><td><code>/&#35;hash</code> — back to home section</td><td>always active (the page)</td></tr>
+        </table>
+        <p class="small" style="margin-top:14px;">
+          <code>mode=&quot;contact&quot;</code> rewrites <code>#about</code> → <code>/#about</code> so nav links
+          leave the page and land on the right home section. The brand mark &quot;Subash.&quot; doubles as the home link.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 04 DESIGN SYSTEM ================= -->
+  <section id="s4">
+    <div class="sec-label"><span class="n">04</span><span class="t">/ Design system</span></div>
+    <h2>Tokens, type, and one curve</h2>
+    <h3 style="margin-top:26px;">Color — 80% quiet, 5% emerald</h3>
+    <div class="swatches">
+      <div class="sw"><div class="chip" style="background:#f8f9fa; border-bottom:1px solid var(--line); color:var(--ink-3);">--background</div><div class="info"><div class="nm">Off-white</div><div class="v">#f8f9fa</div></div></div>
+      <div class="sw"><div class="chip" style="background:#1a1a1a; color:#fff;">--foreground</div><div class="info"><div class="nm">Ink</div><div class="v">#1a1a1a</div></div></div>
+      <div class="sw"><div class="chip" style="background:#e5e5e5; color:var(--ink-3);">neutral-200</div><div class="info"><div class="nm">Rule / border</div><div class="v">#e5e5e5</div></div></div>
+      <div class="sw"><div class="chip" style="background:#737373; color:#fff;">neutral-500</div><div class="info"><div class="nm">Muted text</div><div class="v">#737373</div></div></div>
+      <div class="sw"><div class="chip" style="background:#059669; color:#fff;">emerald-600</div><div class="info"><div class="nm">Accent</div><div class="v">#059669</div></div></div>
+      <div class="sw"><div class="chip" style="background:#047857; color:#fff;">emerald-700</div><div class="info"><div class="nm">Accent (labels)</div><div class="v">#047857</div></div></div>
+    </div>
+    <p class="small" style="margin-top:14px;">
+      Emerald is used sparingly and deliberately: the period on display headings, section numbers,
+      the &quot;Available&quot; dot, hover color on text links, and the active form-rule. Everything else is
+      ink on off-white. No shadows, no gradients, no rounded containers.
+    </p>
+
+    <h3 style="margin-top:38px;">Typography — Archivo Expanded + IBM Plex Mono</h3>
+    <div style="border-top:1px solid var(--line);">
+      <div class="type-row">
+        <div class="spec">Display<br/>Archivo 700 · 118% stretch<br/>-0.03em · lh 0.95</div>
+        <div class="sample-display" style="font-size:38px;">I BUILD DIGITAL SOLUTIONS.</div>
+      </div>
+      <div class="type-row">
+        <div class="spec">Section heading<br/>clamp · container-relative</div>
+        <div class="sample-display" style="font-size:26px;">Let's Work Together<span style="color:var(--em-600);">.</span></div>
+      </div>
+      <div class="type-row">
+        <div class="spec">Body<br/>Archivo 400 · 16px<br/>lh 1.6 · color neutral-600</div>
+        <div class="sample-body">IT Support Specialist &amp; Web Developer based in Kathmandu — I keep systems running smoothly and craft clear, dependable digital experiences.</div>
+      </div>
+      <div class="type-row">
+        <div class="spec">Micro-label<br/>Plex Mono 10px<br/>+0.2em · uppercase</div>
+        <div class="sample-mono">01 / About — Kathmandu, Nepal — Portfolio 2026</div>
+      </div>
+    </div>
+
+    <h3 style="margin-top:38px;">The single easing curve</h3>
+    <div class="canvas-wrap">
+      <canvas id="ease" width="420" height="260"></canvas>
+      <div class="ease-note">
+        <p class="small">
+          Every transition on the site — hover underlines, reveals, dot states, form rules, the timeline
+          spine — uses <code>cubic-bezier(0.22, 1, 0.36, 1)</code>, registered in Tailwind's
+          <code>@theme</code> as <code>--ease-premium</code>. One curve, four duration tiers:
+        </p>
+        <table style="margin-top:16px;">
+          <tr><th>Tier</th><th>Duration</th><th>Example</th></tr>
+          <tr><td>Micro</td><td>150–300ms</td><td>nav underline, arrow slide, button lift</td></tr>
+          <tr><td>Content</td><td>400–500ms</td><td>scroll reveals, hover zooms</td></tr>
+          <tr><td>Signature</td><td>600–700ms</td><td>masked line reveals, timeline spine</td></tr>
+          <tr><td>Scroll</td><td>1.15–1.2s</td><td>Lenis inertia, anchor scrollTo</td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 05 MOTION ================= -->
+  <section id="s5">
+    <div class="sec-label"><span class="n">05</span><span class="t">/ Motion system</span></div>
+    <h2>Static by default, responsive on interaction</h2>
+    <p class="lead" style="margin-bottom:26px;">
+      The site never moves on its own. Motion appears only in response to scroll or pointer —
+      and every effect is <code>transform</code>/<code>opacity</code> only, driven by one rAF loop.
+    </p>
+
+    <table>
+      <tr><th>Area</th><th>Trigger</th><th>Mechanism</th><th>Timing</th></tr>
+      <tr><td>Hero headline</td><td>page load</td><td>3 masked line-rises, 70ms stagger</td><td>600ms</td></tr>
+      <tr><td>Hero supporting</td><td>page load</td><td>fade-up 12px → 0, delays 80/160/220ms</td><td>500ms</td></tr>
+      <tr><td>Portrait</td><td>page load</td><td>scale 0.98 → 1</td><td>600ms</td></tr>
+      <tr><td>Section content</td><td>scroll</td><td>15px fade-up, animates once (.reveal)</td><td>500ms</td></tr>
+      <tr><td>Headings</td><td>scroll</td><td>masked line rise out of overflow clip</td><td>700ms</td></tr>
+      <tr><td>Hero on scroll</td><td>scroll</td><td>headline drifts −60px + fades 45%; portrait scales to 1.06</td><td>rAF, clamped</td></tr>
+      <tr><td>Project images</td><td>scroll</td><td>vertical parallax, clamped to ±4% of height</td><td>rAF</td></tr>
+      <tr><td>Project titles</td><td>scroll</td><td>horizontal drift, clamped to ±16px</td><td>rAF</td></tr>
+      <tr><td>Project cards</td><td>hover</td><td>image scale 1.02 · card −2px · arrow +4px · 10% overlay</td><td>400ms</td></tr>
+      <tr><td>Experience timeline</td><td>scroll</td><td>spine draws top→bottom (scaleY), dots reveal</td><td>700ms</td></tr>
+      <tr><td>Testimonials</td><td>click</td><td>fade + slide 20px between cards, aria-live</td><td>400ms</td></tr>
+      <tr><td>Nav underline</td><td>hover/active</td><td>scaleX 0 → 1</td><td>200ms</td></tr>
+      <tr><td>Buttons</td><td>hover/press</td><td>−1px lift · 0.98 press</td><td>200ms</td></tr>
+      <tr><td>Form focus</td><td>focus</td><td>rule grays → ink, label deepens</td><td>300ms</td></tr>
+      <tr><td>Cursor</td><td>pointer</td><td>dot + ring; ring lerps at 0.18/frame</td><td>rAF</td></tr>
+    </table>
+
+    <h3 style="margin-top:40px;">Live demos</h3>
+    <div class="grid g2">
+      <!-- hero entrance -->
+      <div class="demo">
+        <div class="hd"><span class="micro"><b>Replay</b> — hero entrance</span><button class="btn" id="btn-hero">Replay</button></div>
+        <div class="mini-hero" id="mini-hero">
+          <span class="lm"><span class="lr">I Build</span></span>
+          <span class="lm"><span class="lr" style="animation-delay:70ms">Digital</span></span>
+          <span class="lm"><span class="lr" style="animation-delay:140ms">Solutions<em>.</em></span></span>
+        </div>
+        <p class="small" style="margin-top:14px;">Three masked line-rises, 70ms apart — the exact hero entrance. Animations only replay, they never loop.</p>
+      </div>
+      <!-- reveal -->
+      <div class="demo">
+        <div class="hd"><span class="micro"><b>Reveal</b> — scroll reveal</span><button class="btn" id="btn-reveal">Reveal</button></div>
+        <div class="reveal-demo" id="reveal-demo">
+          <p><strong>I create digital experiences that combine design, technology and simplicity.</strong></p>
+          <p class="small" style="margin-top:10px;">15px fade-up, 500ms, eased with the premium curve — triggered by IntersectionObserver, fires once, never again.</p>
+        </div>
+      </div>
+      <!-- parallax -->
+      <div class="demo">
+        <div class="hd"><span class="micro"><b>Move</b> — parallax clamp</span></div>
+        <div class="px-demo" id="px-demo">
+          <div class="plx" id="plx">
+            <div class="frame">
+              <div class="t">IT Support Dashboard</div>
+              <div class="m">2026 · React · Node.js</div>
+            </div>
+          </div>
+          <span class="hint">Move the pointer — image drifts, clamped to ±4%</span>
+        </div>
+        <p class="small" style="margin-top:12px;">Project images oversize by 12% so edges never peek out; titles drift horizontally, clamped to ±16px.</p>
+      </div>
+      <!-- cursor -->
+      <div class="demo">
+        <div class="hd"><span class="micro"><b>Hover</b> — custom cursor</span></div>
+        <div class="cursor-zone" id="cursor-zone">
+          <div class="cr" id="cdemo-ring"></div>
+          <div class="cd" id="cdemo-dot"></div>
+          <div class="targets">
+            <span class="tt">a link</span>
+            <span class="tt" data-project="1">a project</span>
+          </div>
+        </div>
+        <p class="small" style="margin-top:12px;">Dot follows instantly, ring lerps behind. Over links the ring grows 1.5×; over projects the dot doubles. Desktop + fine pointer only.</p>
+      </div>
+      <!-- timeline spine -->
+      <div class="demo">
+        <div class="hd"><span class="micro"><b>Draw</b> — timeline spine</span><button class="btn" id="btn-spine">Draw</button></div>
+        <div class="spine" id="spine">
+          <div class="fill"></div>
+          <div class="it"><div class="y">2023 — Present</div><div class="r">IT Support Specialist (Freelance)</div></div>
+          <div class="it"><div class="y">2022 — 2023</div><div class="r">Web Developer (Intern)</div></div>
+          <div class="it"><div class="y">2021 — 2022</div><div class="r">Learning &amp; Exploring</div></div>
+        </div>
+        <p class="small" style="margin-top:12px;">The experience spine draws top→bottom via scaleY as the section scrolls into view — motion that communicates progression.</p>
+      </div>
+      <!-- reduced motion -->
+      <div class="demo">
+        <div class="hd"><span class="micro"><b>Respect</b> — reduced motion</span><button class="btn" id="btn-rm">Simulate</button></div>
+        <p style="color:var(--ink-2); font-size:14px;">
+          When <span class="mono" style="font-size:12px">prefers-reduced-motion: reduce</span> matches, the site goes fully static:
+        </p>
+        <ul class="small" style="list-style:none; margin-top:12px;">
+          <li style="padding:6px 0; border-bottom:1px solid var(--line);">· Lenis never initializes — native scrolling</li>
+          <li style="padding:6px 0; border-bottom:1px solid var(--line);">· Reveal renders content visible, no observers</li>
+          <li style="padding:6px 0; border-bottom:1px solid var(--line);">· Parallax + cursor hooks bail early</li>
+          <li style="padding:6px 0; border-bottom:1px solid var(--line);">· All CSS transitions/animations forced to 0.01ms</li>
+          <li style="padding:6px 0;">· Hero lines render fully (animation: both → final state)</li>
+        </ul>
+        <p class="small" style="margin-top:12px;" id="rm-state">Toggle above to preview it inside this document.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 06 COMPONENTS ================= -->
+  <section id="s6">
+    <div class="sec-label"><span class="n">06</span><span class="t">/ Component guide</span></div>
+    <h2>The five shared pieces</h2>
+    <div class="grid g2">
+      <div class="card">
+        <h3><span class="dot em"></span> Reveal</h3>
+        <p class="small">Scroll-reveal primitive wrapping any content. Fires once via IntersectionObserver (threshold 0.15, −40px margin) with a scroll/rAF + 600ms poll safety net.</p>
+        <table style="margin-top:12px;">
+          <tr><th>Prop</th><th>Effect</th></tr>
+          <tr><td><code>delay</code></td><td>transition-delay (stagger)</td></tr>
+          <tr><td><code>line</code></td><td>masked line-rise heading</td></tr>
+          <tr><td><code>scale</code></td><td>0.97 → 1 settle-in</td></tr>
+          <tr><td><code>className</code></td><td>reveal-soft variant (10px)</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <h3><span class="dot em"></span> SmoothScroll</h3>
+        <p class="small">Lenis with one easing curve (<code>1.001 − 2^(−10t)</code>), <code>autoRaf</code>, duration 1.15. Intercepts <code>a[href^="#"]</code> clicks and calls <code>lenis.scrollTo</code> (1.2s), which honors the sections' <code>scroll-margin-top: 80px</code>.</p>
+        <p class="small" style="margin-top:8px;">Reduced-motion and no-JS users fall back to CSS <code>scroll-behavior: smooth</code> on <code>html</code>.</p>
+      </div>
+      <div class="card">
+        <h3><span class="dot"></span> SiteHeader</h3>
+        <p class="small">Sticky, backdrop-blur; shrinks 16px → 14px and firms the border after 8px of scroll. Scroll-spy tracks about/work/experience (⅓-line rule). Underline slides in via scaleX.</p>
+        <table style="margin-top:12px;">
+          <tr><th>Prop</th><th>Effect</th></tr>
+          <tr><td><code>mode="contact"</code></td><td>nav links → <code>/#hash</code>, Contact always active</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <h3><span class="dot"></span> SiteFooter</h3>
+        <p class="small">Brand mark, © 2026, four social buttons (GitHub/LinkedIn/X inlined as SVG since Lucide dropped brand icons, Email via lucide <code>Mail</code>). Back-to-top (home) or back-to-portfolio (contact).</p>
+      </div>
+      <div class="card">
+        <h3><span class="dot"></span> CustomCursor</h3>
+        <p class="small">6px dot + 36px ring, <code>pointer-events: none</code>. Dot tracks the pointer instantly; ring lerps at 0.18/frame. <code>.is-link</code> grows the ring 1.5×, <code>data-cursor="project"</code> doubles the dot. Bails out on touch / reduced motion.</p>
+      </div>
+      <div class="card">
+        <h3><span class="dot em"></span> useScrollEffects (home only)</h3>
+        <p class="small">A single rAF loop reading <code>scrollY</code> once per frame and writing only when it changed. Computes hero drift/fade + portrait scale, then parallax for every <code>[data-parallax]</code> / <code>[data-parallax-x]</code> element, clamping values to keep edges hidden.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 07 PAGES ================= -->
+  <section id="s7">
+    <div class="sec-label"><span class="n">07</span><span class="t">/ Page walkthrough</span></div>
+    <h2>The two experiences</h2>
+
+    <h3 style="margin-top:30px;">Homepage — the six beats</h3>
+    <div class="grid g3">
+      <div class="card"><h3><span class="dot em"></span> Hero</h3><p class="small">8/4 column split; headline sized off its column via <code>@container</code> + <code>cqw</code> (clamp 2.25rem → 6rem) so SOLUTIONS. never overflows the portrait — a viewport-scaled version used to collide on wide screens.</p></div>
+      <div class="card"><h3><span class="dot"></span> About</h3><p class="small">Masked line-reveal statement, body copy, Download CV, then a right rail: based-in, email, availability, 10-skill toolbox list.</p></div>
+      <div class="card"><h3><span class="dot"></span> Selected Work</h3><p class="small">3 large 16:10 showcases (one per block, alternating offset), parallax image + drifting title, year + arrow affordance, hover scale 1.02.</p></div>
+      <div class="card"><h3><span class="dot"></span> Experience</h3><p class="small">Editorial timeline: 1px spine draws on reveal, three ringed nodes, mono year column + role/description on a 12-col grid.</p></div>
+      <div class="card"><h3><span class="dot"></span> Testimonials</h3><p class="small">Large quote, prev/next circular buttons + dot indicators, fade-slide on change, <code>aria-live="polite"</code>, fixed min-height to avoid layout shift.</p></div>
+      <div class="card"><h3><span class="dot em"></span> Contact teaser</h3><p class="small">&quot;Let's Work Together.&quot; at up to 9.5rem (container-scaled), then a <code>Send an inquiry →</code> link to the real form page.</p></div>
+    </div>
+
+    <h3 style="margin-top:44px;">Contact page — the Swiss inquiry form</h3>
+    <div class="grid g2" style="align-items:start;">
+      <div>
+        <div class="field-demo" id="field-demo">
+          <div class="frow">
+            <span class="lbl"><b>01</b> / Your Name</span>
+            <input placeholder="Your name" />
+          </div>
+          <div class="frule"></div>
+          <div class="ctrls">
+            <button class="btn" id="btn-focus">Toggle focus</button>
+            <span class="micro" style="align-self:center;">rule → ink · label deepens · no outline</span>
+          </div>
+        </div>
+        <table style="margin-top:18px;">
+          <tr><th>#</th><th>Field</th><th>Type</th><th>Validation</th></tr>
+          <tr><td>01</td><td>Your Name</td><td>text</td><td>required</td></tr>
+          <tr><td>02</td><td>Email</td><td>email</td><td>required + <code>^\S+@\S+\.\S+$</code></td></tr>
+          <tr><td>03</td><td>Project Type</td><td>select</td><td>—</td></tr>
+          <tr><td>04</td><td>Tell Me About It</td><td>textarea</td><td>auto-grows, no resize</td></tr>
+          <tr><td>05</td><td>Budget</td><td>select</td><td>—</td></tr>
+          <tr><td>06</td><td>Timeline</td><td>select</td><td>—</td></tr>
+        </table>
+        <p class="small" style="margin-top:14px;">
+          Layout: mono label in a 3-col rail + input across 9 (desktop), stacked on mobile. Errors are
+          monochrome mono microcopy under the rule, <code>aria-invalid</code> + <code>role="alert"</code> set,
+          and focus jumps to the first invalid field. Submit is typographic: <span class="mono" style="font-size:12px">SEND INQUIRY →</span> with a growing underline and 4px arrow slide.
+        </p>
+      </div>
+      <div>
+        <h3 style="font-size:16px; margin-bottom:14px;">Submission state machine</h3>
+        <div class="sm">
+          <div class="st cur" id="sm-idle">Idle<span class="sub">form visible</span></div>
+          <div class="arrow">submit → <span class="lbl">validation gate</span></div>
+          <div class="st" id="sm-error">Error<span class="sub">focus first invalid · no scroll</span></div>
+          <div class="arrow">valid → <span class="lbl">POST web3forms.com</span></div>
+          <div class="st" id="sm-sending">Sending…<span class="sub">button disabled · dims</span></div>
+          <div class="arrow">result.success → <span class="lbl">else idle + alert</span></div>
+          <div class="st" id="sm-sent">Sent<span class="sub">THANK YOU. replaces form in place</span></div>
+        </div>
+        <div class="callout" style="margin-top:18px;">
+          <div class="t">Success state</div>
+          The form is swapped (in place, no navigation) for an editorial <strong>THANK YOU.</strong> heading with the
+          emerald period, &quot;Your message has been received…&quot;, and a <span class="mono" style="font-size:12px">BACK TO PORTFOLIO →</span> link.
+          Monochrome, no green success box.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 08 DATA ================= -->
+  <section id="s8">
+    <div class="sec-label"><span class="n">08</span><span class="t">/ Content data</span></div>
+    <h2>Everything is hardcoded in four arrays</h2>
+    <p class="small" style="margin-bottom:18px;">
+      No CMS, no API — content lives in the page module: <code>projects</code>, <code>experiences</code>,
+      <code>testimonials</code>, and <code>skills</code>. Adding a project = one object in an array.
+    </p>
+    <div class="grid g2">
+      <div class="card">
+        <h3><span class="dot em"></span> Projects <span class="micro">×3</span></h3>
+        <table>
+          <tr><th>Title</th><th>Year</th><th>Tags</th></tr>
+          <tr><td>IT Support Dashboard</td><td>2026</td><td>React · Node.js · Chart.js</td></tr>
+          <tr><td>E-Commerce Website</td><td>2025</td><td>PHP · MySQL · Bootstrap</td></tr>
+          <tr><td>Personal Portfolio</td><td>2024</td><td>Next.js · Tailwind CSS</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <h3><span class="dot"></span> Experiences <span class="micro">×3</span></h3>
+        <table>
+          <tr><th>Period</th><th>Role</th></tr>
+          <tr><td>2023 — Present</td><td>IT Support Specialist (Freelance)</td></tr>
+          <tr><td>2022 — 2023</td><td>Web Developer (Intern)</td></tr>
+          <tr><td>2021 — 2022</td><td>Learning &amp; Exploring</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <h3><span class="dot"></span> Testimonials <span class="micro">×3</span></h3>
+        <table>
+          <tr><th>Name</th><th>Role</th></tr>
+          <tr><td>John Doe</td><td>CEO, TechStart</td></tr>
+          <tr><td>Sarah Wilson</td><td>Product Manager</td></tr>
+          <tr><td>Michael Brown</td><td>Founder, DevSolutions</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <h3><span class="dot"></span> Skills <span class="micro">×10</span></h3>
+        <div class="tagrow">
+          <span class="tag">HTML</span><span class="tag">CSS</span><span class="tag">JavaScript</span><span class="tag">PHP</span><span class="tag">MySQL</span><span class="tag">WordPress</span><span class="tag">Linux</span><span class="tag">Networking</span><span class="tag">IT Support</span><span class="tag">Git</span>
+        </div>
+        <p class="small" style="margin-top:12px;">Also: the contact page holds <code>projectTypes</code>, <code>budgets</code>, <code>timelines</code> select options inline.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 09 NOTES ================= -->
+  <section id="s9">
+    <div class="sec-label"><span class="n">09</span><span class="t">/ Observations</span></div>
+    <h2>What's worth knowing</h2>
+
+    <div class="callout warn">
+      <div class="t">1 · The contact form won't deliver mail yet</div>
+      The Web3Forms <code>access_key</code> in <span class="mono" style="font-size:12px">src/app/contact/page.tsx</span> is the
+      literal placeholder <code>'PAste-your-access-key-here'</code>. Submissions will fail on the network call until a
+      real key from web3forms.com is pasted in (and the field label itself says "Replace with your actual access key").
+    </div>
+    <div class="callout warn">
+      <div class="t">2 · Raw &lt;img&gt; tags, not next/image</div>
+      Hero portrait, project shots, and testimonial avatars use plain <code>&lt;img&gt;</code> with Unsplash hotlinks.
+      Lint tolerates it (only warnings), but there's no width/height reservation (CLS risk) and no responsive
+      srcset/AVIF pipeline for the three project images.
+    </div>
+    <div class="callout">
+      <div class="t">3 · Dead links to fix before launch</div>
+      Project cards and &quot;Download CV&quot; point to bare <code>href="#"</code> (placeholder), and social buttons other
+      than Email use <code>href="#"</code> too. The mailto address is a placeholder domain
+      (<code>subashchaudhary@example.com</code>) on all three surfaces.
+    </div>
+    <div class="callout">
+      <div class="t">4 · A small font inconsistency</div>
+      The testimonial opening quote mark uses <code>font-serif</code>, but no serif face is loaded — it falls back to the
+      system serif, a slight departure from the strict grotesk system. Easy fix: a neutral-300 grotesk &ldquo; or an inlined SVG quote.
+    </div>
+    <div class="callout">
+      <div class="t">5 · Container queries do real work here</div>
+      Hero headline and both big page headings size with <code>cqw</code> units inside <code>@container</code> wrappers
+      (with <code>min-w-0</code> to stop long lines inflating grid tracks). This is what keeps &quot;SOLUTIONS.&quot; inside
+      its column at every width from 320px phones to ultrawide monitors.
+    </div>
+    <div class="callout">
+      <div class="t">6 · Accessibility is deliberately strong</div>
+      Reduced-motion is respected at four layers (Lenis skip, Reveal bail, CSS kill-switch, parallax/cursor bail);
+      testimonials announce via <code>aria-live</code>; the form wires <code>aria-invalid</code>/<code>aria-describedby</code>
+      and focuses the first invalid field; nav has <code>aria-current</code>; icon buttons have labels.
+    </div>
+    <div class="callout">
+      <div class="t">7 · Repo state</div>
+      Everything sits uncommitted on top of the initial create-next-app commit (<span class="mono" style="font-size:12px">9add2d5</span>):
+      modified <code>package.json</code>/<code>globals.css</code>/<code>layout.tsx</code>/<code>page.tsx</code>, and untracked
+      <code>src/components/</code>, <code>src/app/contact/</code>, and <code>public/Logo.png</code>. Worth a first real commit.
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="end">
+    <span class="micro">Portfolio codebase — visual explainer</span>
+    <span class="micro">Next.js 16 · React 19 · Tailwind v4 · Lenis 1.3 · generated by Codebuff</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var reduced = prefersReduced;
+
+  /* ---------- scroll progress bar ---------- */
+  var bar = document.getElementById('bar');
+  function onScroll() {
+    var doc = document.documentElement;
+    var max = doc.scrollHeight - doc.clientHeight;
+    bar.style.width = (max > 0 ? (window.scrollY / max) * 100 : 0) + '%';
+    // toc highlight
+    var links = document.querySelectorAll('#toc a');
+    var cur = null;
+    for (var i = links.length - 1; i >= 0; i--) {
+      var id = links[i].getAttribute('href').slice(1);
+      var el = document.getElementById(id);
+      if (el && el.getBoundingClientRect().top <= 120) { cur = links[i]; break; }
+    }
+    links.forEach(function (a) { a.classList.remove('on'); });
+    if (cur) cur.classList.add('on');
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll, { passive: true });
+  onScroll();
+
+  /* ---------- scroll reveals (respect doc state) ---------- */
+  var revealEls = document.querySelectorAll('.reveal-on');
+  function checkReveals() {
+    var vh = window.innerHeight;
+    revealEls.forEach(function (el) {
+      if (el.classList.contains('show')) return;
+      var r = el.getBoundingClientRect();
+      if (r.top < vh - 40 && r.bottom > 0) el.classList.add('show');
+    });
+  }
+  window.addEventListener('scroll', checkReveals, { passive: true });
+  checkReveals();
+
+  /* ---------- easing curve ---------- */
+  var cv = document.getElementById('ease');
+  var ctx = cv.getContext('2d');
+  var W = cv.width, H = cv.height;
+  var P = { x1: 0.22, y1: 1, x2: 0.36, y2: 1 };
+  function bez(t) {
+    var u = 1 - t;
+    return {
+      x: 3 * u * u * t * P.x1 + 3 * u * t * t * P.x2 + t * t * t,
+      y: 3 * u * u * t * P.y1 + 3 * u * t * t * P.y2 + t * t * t
+    };
+  }
+  function drawCurve() {
+    ctx.clearRect(0, 0, W, H);
+    // grid
+    ctx.strokeStyle = '#e5e5e5';
+    ctx.lineWidth = 1;
+    for (var i = 0; i <= 4; i++) {
+      var x = 60 + (W - 120) * i / 4;
+      var y = 30 + (H - 80) * i / 4;
+      ctx.beginPath(); ctx.moveTo(x, 30); ctx.lineTo(x, H - 50); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(60, y); ctx.lineTo(W - 60, y); ctx.stroke();
+    }
+    // axes labels
+    ctx.fillStyle = '#737373';
+    ctx.font = '10px ui-monospace, Menlo, Consolas, monospace';
+    ctx.fillText('0', 52, H - 36);
+    ctx.fillText('1', W - 52, H - 36);
+    ctx.fillText('0', 44, H - 42);
+    ctx.fillText('1', 44, 38);
+    // curve
+    ctx.strokeStyle = '#1a1a1a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (var t = 0; t <= 1.001; t += 0.005) {
+      var p = bez(t);
+      var px = 60 + p.x * (W - 120);
+      var py = H - 50 - p.y * (H - 80);
+      if (t === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    // control polygon
+    ctx.strokeStyle = '#10b981';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(60, H - 50);
+    ctx.lineTo(60 + P.x1 * (W - 120), H - 50 - P.y1 * (H - 80));
+    ctx.lineTo(60 + P.x2 * (W - 120), H - 50 - P.y2 * (H - 80));
+    ctx.lineTo(W - 60, 30);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  function animateBall() {
+    drawCurve();
+    if (reduced) return;
+    var t = (performance.now() / 1400) % 1;
+    var p = bez(t);
+    var px = 60 + p.x * (W - 120);
+    var py = H - 50 - p.y * (H - 80);
+    ctx.beginPath();
+    ctx.arc(px, py, 5, 0, Math.PI * 2);
+    ctx.fillStyle = '#059669';
+    ctx.fill();
+    ctx.strokeStyle = '#059669';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    requestAnimationFrame(animateBall);
+  }
+  animateBall();
+
+  /* ---------- demos ---------- */
+  function restart(el) {
+    el.style.animation = 'none';
+    void el.offsetWidth;
+    el.style.animation = '';
+  }
+  var btnHero = document.getElementById('btn-hero');
+  btnHero.addEventListener('click', function () {
+    document.querySelectorAll('#mini-hero .lr').forEach(restart);
+  });
+  var btnReveal = document.getElementById('btn-reveal');
+  var rd = document.getElementById('reveal-demo');
+  btnReveal.addEventListener('click', function () {
+    rd.classList.remove('show');
+    void rd.offsetWidth;
+    rd.classList.add('show');
+  });
+  var btnSpine = document.getElementById('btn-spine');
+  var spine = document.getElementById('spine');
+  btnSpine.addEventListener('click', function () {
+    spine.classList.remove('show');
+    void spine.offsetWidth;
+    spine.classList.add('show');
+  });
+
+  /* parallax demo */
+  var pxZone = document.getElementById('px-demo');
+  var plx = document.getElementById('plx');
+  var pxH = 0, pxY = 0, pxT = 0, pxCur = 0, pxRaf = 0;
+  function pxLoop() {
+    pxCur += (pxY - pxCur) * 0.1;
+    plx.style.transform = 'translate3d(0, ' + pxCur + 'px, 0)';
+    pxRaf = requestAnimationFrame(pxLoop);
+  }
+  pxZone.addEventListener('mousemove', function (e) {
+    var r = pxZone.getBoundingClientRect();
+    var rel = ((e.clientY - r.top) / r.height) - 0.5;
+    pxH = pxZone.offsetHeight;
+    pxY = Math.max(-pxH * 0.04, Math.min(pxH * 0.04, rel * pxH * 0.4));
+  });
+  pxZone.addEventListener('mouseleave', function () { pxY = 0; });
+  pxRaf = requestAnimationFrame(pxLoop);
+
+  /* cursor demo */
+  var zone = document.getElementById('cursor-zone');
+  var cdot = document.getElementById('cdemo-dot');
+  var cring = document.getElementById('cdemo-ring');
+  var cx = 0, cy = 0, rx = 0, ry = 0, cRaf = 0;
+  zone.addEventListener('mousemove', function (e) {
+    var r = zone.getBoundingClientRect();
+    cx = e.clientX - r.left;
+    cy = e.clientY - r.top;
+  });
+  zone.addEventListener('mouseleave', function () { cx = cy = -100; });
+  zone.addEventListener('mouseover', function (e) {
+    var t = e.target;
+    var isLink = t.closest('.tt');
+    var isProj = t.closest('[data-project]');
+    cring.style.width = (isLink ? 54 : 36) + 'px';
+    cring.style.height = (isLink ? 54 : 36) + 'px';
+    cring.style.borderColor = isLink ? 'rgba(26,26,26,0.12)' : 'rgba(26,26,26,0.35)';
+    cdot.style.transform = 'translate(-50%,-50%) scale(' + (isProj ? 2 : 1) + ')';
+  });
+  function cLoop() {
+    rx += (cx - rx) * 0.18;
+    ry += (cy - ry) * 0.18;
+    cdot.style.left = cx + 'px';
+    cdot.style.top = cy + 'px';
+    cring.style.left = rx + 'px';
+    cring.style.top = ry + 'px';
+    cRaf = requestAnimationFrame(cLoop);
+  }
+  cRaf = requestAnimationFrame(cLoop);
+
+  /* field focus demo */
+  var fieldDemo = document.getElementById('field-demo');
+  var btnFocus = document.getElementById('btn-focus');
+  btnFocus.addEventListener('click', function () {
+    fieldDemo.classList.toggle('focus');
+    btnFocus.textContent = fieldDemo.classList.contains('focus') ? 'Unfocus' : 'Toggle focus';
+  });
+
+  /* reduced-motion simulation */
+  var btnRm = document.getElementById('btn-rm');
+  var rmState = document.getElementById('rm-state');
+  btnRm.addEventListener('click', function () {
+    reduced = !reduced;
+    document.documentElement.classList.toggle('nomotion', reduced);
+    btnRm.textContent = reduced ? 'Restore motion' : 'Simulate';
+    rmState.textContent = reduced
+      ? 'Simulated: every transition and animation is forced to ~0ms — content visible, zero movement.'
+      : 'Motion restored.';
+  });
+})();
+</script>
+</body>
+</html>

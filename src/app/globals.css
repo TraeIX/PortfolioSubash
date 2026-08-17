@@ -1,26 +1,758 @@
 @import "tailwindcss";
 
+/* Class-based dark mode: next-themes toggles `dark` on <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f8f9fa;
+  --foreground: #1a1a1a;
+  /* Emerald accent aliases used by the blog components (filters, pagination,
+     TOC, pull quotes, code blocks). Kept in sync with the Tailwind palette. */
+  --em-600: #059669;
+  --em-700: #047857;
+}
+
+/* ---------- Dark theme ----------
+   next-themes adds `class="dark"` to <html>. The site's palette is applied
+   through Tailwind's neutral/emerald scales plus a few shared tokens, so dark
+   mode remaps those instead of touching component classes: the neutral ramp
+   inverts (ink surfaces, light type, muted rules) and the emerald accent lifts
+   one step brighter for contrast on dark surfaces. Light mode is untouched. */
+.dark {
+  --background: #141414;
+  --foreground: #ececec;
+  --em-600: #10b981;
+  --em-700: #34d399;
+
+  --color-neutral-50: #0f0f0f;
+  --color-neutral-100: #171717;
+  --color-neutral-200: #262626;
+  --color-neutral-300: #383838;
+  --color-neutral-400: #4d4d4d;
+  --color-neutral-500: #6b6b6b;
+  --color-neutral-600: #8c8c8c;
+  --color-neutral-700: #ababab;
+  --color-neutral-800: #c9c9c9;
+  --color-neutral-900: #e8e8e8;
+  --color-neutral-950: #f5f5f5;
+
+  --color-emerald-400: #6ee7b7;
+  --color-emerald-500: #34d399;
+  --color-emerald-600: #10b981;
+  --color-emerald-700: #10b981;
+
+  color-scheme: dark;
+}
+
+/* Selection inverts with the theme instead of going light-on-light. */
+.dark ::selection {
+  background: var(--em-600);
+  color: #141414;
+}
+
+/* Hardcoded light-mode values inside the CSS components: dark equivalents.
+   (The palette flip above covers the Tailwind classes automatically.) */
+.dark .nav-link.active {
+  color: var(--foreground);
+}
+.dark .cursor-dot__dot {
+  background: var(--foreground);
+}
+.dark .cursor-ring__ring {
+  border-color: rgba(236, 236, 236, 0.35);
+}
+.dark .cursor-ring.is-link .cursor-ring__ring {
+  border-color: rgba(236, 236, 236, 0.15);
+}
+.dark .c-field__rule {
+  background: #2a2a2a;
+}
+.dark .c-field__error {
+  color: #a3a3a3;
+}
+.dark .c-field__input::placeholder,
+.dark .c-select::after {
+  color: #6b6b6b;
+  border-color: #6b6b6b;
+}
+.dark .article-body p {
+  color: #ababab;
+}
+.dark .article-quote footer,
+.dark .article-figure figcaption {
+  color: #8c8c8c;
+}
+.dark .article-code {
+  background: #181818;
+  border: 1px solid #2a2a2a;
+  border-left: 2px solid var(--em-600);
+}
+
+@theme {
+  /* One easing curve for the whole site — calm, premium, natural */
+  --ease-premium: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Playful overshoot for micro-interactions like the letter lift */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* Shadcn dropdown surfaces follow the theme tokens. */
+  --color-popover: var(--background);
+  --color-popover-foreground: var(--foreground);
+  --font-sans: var(--font-archivo);
+  --font-mono: var(--font-plex-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  /* Native smooth scroll for reduced-motion / no-JS; Lenis overrides to auto when active */
+  scroll-behavior: smooth;
+}
+
+/* ---------- Lenis smooth scrolling ---------- */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-archivo), sans-serif;
 }
+
+/* Smooth scroll offset for the sticky header */
+section[id] {
+  scroll-margin-top: 80px;
+}
+
+/* ---------- Editorial display type ---------- */
+.display {
+  font-family: var(--font-archivo), sans-serif;
+  font-weight: 700;
+  font-stretch: 118%;
+  letter-spacing: -0.03em;
+  line-height: 0.95;
+}
+
+/* ---------- Motion: static by default, responds on interaction ---------- */
+
+/* Scroll reveal — AOS drives the `aos-animate` class. The two custom
+   animation names below keep the site's calm, premium easing and subtle
+   travel distances instead of AOS's stock (100px) movements. */
+[data-aos="site-fade-up"] {
+  opacity: 0;
+  transform: translate3d(0, 15px, 0);
+  transition-property: opacity, transform;
+  will-change: opacity, transform;
+}
+[data-aos="site-fade-up"].reveal-soft {
+  transform: translate3d(0, 10px, 0);
+}
+[data-aos="site-fade-up"].aos-animate {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  /* Layers are only needed during the entrance — release them once it settles */
+  will-change: auto;
+}
+
+/* Masked line reveals — editorial heading entrance, triggered by AOS */
+.reveal-line {
+  overflow: hidden;
+  padding-top: 0.12em;
+  padding-bottom: 0.12em;
+  margin-top: -0.12em;
+  margin-bottom: -0.12em;
+}
+[data-aos="reveal-line"] .reveal-line__inner {
+  transform: translateY(110%);
+  transition: transform 0.7s var(--ease-premium);
+}
+[data-aos="reveal-line"].aos-animate .reveal-line__inner {
+  transform: translateY(0);
+}
+.line-mask {
+  overflow: hidden;
+  padding-top: 0.12em;
+  padding-bottom: 0.12em;
+  margin-top: -0.12em;
+  margin-bottom: -0.12em;
+}
+@keyframes line-rise {
+  from {
+    transform: translateY(110%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+.hero-line-rise {
+  display: block;
+  animation: line-rise 0.6s var(--ease-premium) both;
+}
+
+/* Scroll-driven parallax — CSS vars set by a rAF loop, transform/opacity only */
+[data-parallax] {
+  transform: translate3d(0, var(--py, 0px), 0);
+  will-change: transform;
+}
+[data-parallax-x] {
+  transform: translate3d(var(--px, 0px), 0, 0);
+  will-change: transform;
+}
+
+/* Hero entrance — small staggered rises, nothing exaggerated */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes fade-up-md {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes fade-up-sm {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes hero-visual {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.animate-fade-up {
+  animation: fade-up 0.5s var(--ease-premium) both;
+}
+.animate-fade-up-md {
+  animation: fade-up-md 0.5s var(--ease-premium) both;
+}
+.animate-fade-up-sm {
+  animation: fade-up-sm 0.5s var(--ease-premium) both;
+}
+.animate-hero-visual {
+  animation: hero-visual 0.6s var(--ease-premium) both;
+}
+
+/* Hero status ring: mono text orbits a static center mark on a slow,
+   linear drift. Stopped for reduced-motion users by the global rule below. */
+.ring-spin {
+  animation: ring-spin 22s linear infinite;
+}
+@keyframes ring-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Letter-by-letter hover lift (contact heading): each letter is its own
+   inline-block box so it can transform without affecting layout. The class
+   is toggled by a delegated mouseover/mouseout handler — no re-renders,
+   pure GPU transform with a springy overshoot. */
+.lift-letter {
+  display: inline-block;
+  transform: translateY(0);
+  transition: transform 0.4s var(--ease-spring);
+}
+.lift-letter.is-lifted {
+  transform: translateY(-8px);
+}
+@media (min-width: 48rem) {
+  .lift-letter.is-lifted {
+    transform: translateY(-12px);
+  }
+}
+
+/* Testimonial: sliding track — glides between cards on a GPU transform.
+   Duration sits in the 700–900ms band on the site's premium ease-out curve. */
+.testi-track {
+  transition: transform 0.8s var(--ease-premium);
+  will-change: transform;
+}
+
+/* Navbar links: underline grows 0 → 100% on hover, stays on active section */
+.nav-link {
+  position: relative;
+}
+.nav-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.2s var(--ease-premium);
+}
+.nav-link:hover::after,
+.nav-link:focus-visible::after,
+.nav-link.active::after {
+  transform: scaleX(1);
+}
+.nav-link.active {
+  color: #171717;
+}
+
+/* Text links: simple growing underline */
+.u-link {
+  position: relative;
+}
+.u-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s var(--ease-premium);
+}
+.u-link:hover::after,
+.u-link:focus-visible::after {
+  transform: scaleX(1);
+}
+
+/* Buttons: 1px lift + soft shadow, press feedback at 0.98 */
+.btn-lift {
+  transition: transform 0.2s var(--ease-premium), box-shadow 0.2s var(--ease-premium), background-color 0.2s var(--ease-premium);
+}
+.btn-lift:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px -6px rgba(26, 26, 26, 0.22);
+}
+.btn-lift:active {
+  transform: translateY(0) scale(0.98);
+}
+
+/* ---------- Custom cursor (desktop, restrained) ---------- */
+.cursor-dot,
+.cursor-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 100;
+  will-change: transform;
+}
+.cursor-dot {
+  z-index: 100;
+}
+.cursor-ring {
+  z-index: 99;
+}
+.cursor-dot__dot {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #1a1a1a;
+  transform: translate(-50%, -50%);
+  transition: transform 0.3s var(--ease-premium), opacity 0.3s ease;
+}
+.cursor-ring__ring {
+  display: block;
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  border: 1px solid rgba(26, 26, 26, 0.35);
+  transform: translate(-50%, -50%);
+  transition: transform 0.4s var(--ease-premium), border-color 0.3s ease;
+}
+.cursor-dot.is-project .cursor-dot__dot {
+  transform: translate(-50%, -50%) scale(2);
+}
+.cursor-ring.is-link .cursor-ring__ring {
+  transform: translate(-50%, -50%) scale(1.5);
+  border-color: rgba(26, 26, 26, 0.12);
+}
+
+
+/* ---------- Swiss contact form ---------- */
+/* Editorial fields: numbered mono label, large borderless text, thin rule.
+   Focus is expressed by the rule darkening and the label deepening —
+   no outline, no glow, no colored box. */
+.c-field__num {
+  transition: color 0.25s var(--ease-premium);
+}
+.c-field:focus-within .c-field__num {
+  color: var(--foreground);
+}
+.c-field__input {
+  width: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+  font-family: var(--font-archivo), sans-serif;
+  font-size: 1.125rem;
+  line-height: 1.45;
+  color: var(--foreground);
+  padding: 0.375rem 0 0.625rem;
+}
+.c-field__input::placeholder {
+  color: #a3a3a3;
+}
+.c-field__rule {
+  height: 1px;
+  background: #e5e5e5;
+  transition: background-color 0.3s var(--ease-premium);
+}
+.c-field:focus-within .c-field__rule {
+  background: var(--foreground);
+}
+.c-field.is-error .c-field__rule {
+  background: var(--foreground);
+}
+.c-field__error {
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: #525252;
+  margin-top: 0.75rem;
+}
+/* Selects: borderless like inputs, with a quiet CSS caret affordance */
+.c-field__select {
+  cursor: pointer;
+  padding-right: 2rem;
+}
+.c-field__select--empty {
+  color: #a3a3a3;
+}
+.c-select {
+  position: relative;
+}
+.c-select::after {
+  content: '';
+  position: absolute;
+  right: 2px;
+  top: 1.05rem;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid #a3a3a3;
+  border-bottom: 1.5px solid #a3a3a3;
+  transform: translateY(-60%) rotate(45deg);
+  pointer-events: none;
+  transition: border-color 0.25s var(--ease-premium);
+}
+.c-field:focus-within .c-select::after {
+  border-color: var(--foreground);
+}
+/* Textarea: generous writing space, grows with content */
+textarea.c-field__input {
+  resize: none;
+  overflow: hidden;
+  min-height: 7.5rem;
+  padding-bottom: 1.5rem;
+}
+/* Typographic submit: text stays put, underline grows, arrow slides 4px */
+.c-send {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: var(--font-archivo), sans-serif;
+  font-weight: 600;
+  font-size: 0.8125rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--foreground);
+  padding: 0.25rem 0 0.625rem;
+  cursor: pointer;
+}
+.c-send::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s var(--ease-premium);
+}
+.c-send:hover::after,
+.c-send:focus-visible::after {
+  transform: scaleX(1);
+}
+.c-send__arrow {
+  transition: transform 0.25s var(--ease-premium);
+}
+.c-send:hover .c-send__arrow,
+.c-send:focus-visible .c-send__arrow {
+  transform: translateX(4px);
+}
+.c-send:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.c-send:disabled::after,
+.c-send:disabled .c-send__arrow {
+  transform: none;
+}
+
+
+/* ---------- Blog: editorial index & article ---------- */
+/* Category filters: mono links with a growing underline, active in emerald. */
+.blog-filter {
+  position: relative;
+  padding: 2px 0 4px;
+}
+.blog-filter::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s var(--ease-premium);
+}
+.blog-filter:hover::after,
+.blog-filter:focus-visible::after,
+.blog-filter.is-active::after {
+  transform: scaleX(1);
+}
+.blog-filter.is-active {
+  color: var(--em-700);
+  font-weight: 500;
+}
+
+/* Pagination: comfortable 44px+ touch targets. The active page is boxed in
+   emerald; inactive pages get a growing underline on hover/focus. The
+   transparent border keeps the box size identical between states. */
+.pagination-num {
+  position: relative;
+  border: 1px solid transparent;
+}
+.pagination-num::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 7px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s var(--ease-premium);
+}
+.pagination-num:hover::after,
+.pagination-num:focus-visible::after {
+  transform: scaleX(1);
+}
+.pagination-num.is-active {
+  color: var(--em-700);
+  border-color: var(--em-600);
+  font-weight: 500;
+}
+.pagination-num.is-active::after {
+  transform: scaleX(0);
+}
+
+/* Visible keyboard focus for every pagination control — not color-only. */
+.pag-link:focus-visible {
+  outline: 1px solid var(--foreground);
+  outline-offset: 2px;
+}
+
+/* Sticky article table of contents */
+.toc-link {
+  position: relative;
+  padding-bottom: 2px;
+}
+.toc-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s var(--ease-premium);
+}
+.toc-link:hover::after,
+.toc-link:focus-visible::after,
+.toc-link.is-active::after {
+  transform: scaleX(1);
+}
+.toc-link.is-active {
+  color: var(--em-700);
+}
+
+/* Article sections — offset for the sticky header when jumped to */
+.article-sec {
+  scroll-margin-top: 96px;
+}
+
+/* Reading column: 18px body, comfortable line-height, strong paragraph rhythm */
+.article-body p {
+  font-size: 1.125rem;
+  line-height: 1.8;
+  color: #404040;
+  margin: 1.6em 0;
+}
+.article-body p:first-child {
+  margin-top: 0;
+}
+
+/* Pull quotes: large display type, thin emerald rule, no card */
+.article-quote {
+  margin: 2.5em 0;
+  padding: 0.35em 0 0.35em 1.1em;
+  border-left: 2px solid var(--em-600);
+}
+.article-quote p {
+  font-family: var(--font-archivo), sans-serif;
+  font-weight: 700;
+  font-stretch: 118%;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  font-size: clamp(1.4rem, 2.4vw, 1.9rem);
+  color: var(--foreground);
+  margin: 0;
+}
+.article-quote .q-mark {
+  color: var(--em-600);
+}
+.article-quote footer {
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #737373;
+  margin-top: 1em;
+}
+
+/* Code blocks: restrained, mono, thin emerald edge */
+.article-code {
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 0.8125rem;
+  line-height: 1.7;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--em-600);
+  padding: 18px 20px;
+  overflow-x: auto;
+  margin: 1.8em 0;
+  color: var(--foreground);
+}
+
+/* Editorial figures */
+.article-figure {
+  margin: 2.2em 0;
+}
+.article-figure img {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+}
+.article-figure figcaption {
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #737373;
+  margin-top: 10px;
+}
+
+
+/* ---------- Motion on small screens: shorter, quieter ---------- */
+@media (max-width: 47.99rem) {
+  [data-aos="site-fade-up"] {
+    transform: translate3d(0, 8px, 0);
+  }
+  [data-aos="site-fade-up"].reveal-soft {
+    transform: translate3d(0, 6px, 0);
+  }
+  [data-aos="reveal-line"] .reveal-line__inner {
+    transition-duration: 0.55s;
+  }
+  .hero-line-rise {
+    animation-duration: 0.45s;
+  }
+  .animate-fade-up,
+  .animate-fade-up-md,
+  .animate-fade-up-sm {
+    animation-duration: 0.4s;
+  }
+}
+
+/* ---------- Reduced motion: content visible, no motion ---------- */
+/* AOS is never initialized for reduced-motion users (see AOSInit.tsx), so the
+   `[data-aos]` rules that hide elements must be force-revealed here. */
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .reveal-line__inner,
+  [data-aos],
+  [data-aos] .reveal-line__inner,
+  .hero-line-rise,
+  .animate-fade-up,
+  .animate-fade-up-md,
+  .animate-fade-up-sm,
+  .animate-hero-visual {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+    transition: none !important;
+  }
+  .cursor-dot,
+  .cursor-ring {
+    display: none;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
